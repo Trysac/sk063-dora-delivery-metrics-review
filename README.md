@@ -1,55 +1,54 @@
 # dora-delivery-metrics-review
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/Trysac/sk063-dora-delivery-metrics-review.svg)](https://pkg.go.dev/github.com/Trysac/sk063-dora-delivery-metrics-review)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/sk063-dora-delivery-metrics-review/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/sk063-dora-delivery-metrics-review/actions/workflows/ci.yml)
-
-Compute DORA metrics (lead time, deploy frequency, change failure rate, recovery time) from provided CSV files, interpret the bands and propose actions. Offline; the user exports the data
-
-## Problem
-
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+Teams have delivery data in git and CI, but no diagnosis of it. This Go CLI reads a CSV of deployments and changes that you export yourself, computes the four DORA metrics (lead time, deploy frequency, change failure rate, recovery time), places each metric in a performance band, and reports rule findings. It runs offline and deterministically: it makes no network calls, reads no environment variables, and never executes the analysed data. It describes teams, never individuals.
 
 ## Install
 
 ```sh
-go get github.com/Trysac/sk063-dora-delivery-metrics-review
+go install github.com/Trysac/sk063-dora-delivery-metrics-review/cmd/dorareview@latest
 ```
 
-Requires Go 1.23 or newer. No dependencies outside the standard library.
+Requires Go 1.23 or later. The agent skill lives in `skill/dora-delivery-metrics-review/` and runs without building the CLI: its POSIX awk script reads the same CSV and prints findings.
 
 ## Usage
 
-```go
-package main
+Input CSV columns: `commit_at`, `deploy_at`, `failed`, `restored_at`.
 
-import (
-	"errors"
-	"fmt"
-
-	"github.com/Trysac/sk063-dora-delivery-metrics-review"
-)
-
-func main() {
-	// Normalize trims surrounding whitespace and lower-cases the text.
-	out, _ := doradeliverymetricsreview.Normalize("  Hello World ")
-	fmt.Println(out) // -> "hello world"
-
-	// Blank input is rejected explicitly instead of returning an empty string.
-	if _, err := doradeliverymetricsreview.Normalize("   "); errors.Is(err, doradeliverymetricsreview.ErrBlank) {
-		fmt.Println("rejected:", err)
-	}
-}
+```sh
+dorareview compute deploys.csv [--window 90d] [--format json|md]
+dorareview trend deploys.csv
+dorareview rules
 ```
 
-## Documentation
+- `compute` prints the metrics, the overall band and the findings. `--format` selects `json` (default output fields: `metrics`, `band`, `trend`, `findings`) or `md`.
+- `trend` reports the trend across windows and outliers.
+- `rules` lists the rule identifiers and their thresholds.
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+Example (the run result is not recorded here; this is the command shape):
 
-## License
+```sh
+dorareview compute testdata/known.csv --format md
+echo "exit code: $?"
+```
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+Rules:
+
+- SK063-R01: lead time above the threshold (fixed at 168 hours).
+- SK063-R02: deploy frequency of one per week or less.
+- SK063-R03: change failure rate above 15 %.
+- SK063-R04: recovery time longer than one day.
+- SK063-R05: fewer than 20 deployments in the sample; every metric is then unreliable.
+- SK063-R06: inconsistent dates, such as a deployment earlier than its commit.
+- SK063-R07: trend worsening across two windows (CLI `trend` command only).
+
+Median and 85th percentile use a fixed method. Limits: the lead-time threshold is not configurable, the awk script treats timestamps as UTC, ignores time-zone offsets and splits fields on commas only.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | No findings |
+| 1 | One or more findings |
+| 2 | Usage error or invalid CSV |
+
+Security model and limits: see [docs/SECURITY.md](docs/SECURITY.md).

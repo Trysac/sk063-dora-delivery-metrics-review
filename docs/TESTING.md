@@ -4,31 +4,22 @@
 
 ```sh
 go test -cover .          # tests with coverage summary
-go run ./scripts/check    # every gate, as CI and the factory run it
+go run ./scripts/check    # local gate program
 ```
+
+## Test layout
+
+- Unit tests and end-to-end tests live in the repository; fixtures are in `testdata/`, including `testdata/known.csv`.
+- Every rule (SK063-R01 to SK063-R07) must have at least one positive fixture case and one negative fixture case.
+- Exact test file names are not listed here because the source was not reviewed while writing this page; check the repository tree.
 
 ## Policy
 
-- Statement coverage of the library (every package except `scripts/`) must stay at or above 80 %;
-  the gate fails below it.
-- Tests live in package `doradeliverymetricsreview_test` and exercise the public API only. They assert every
-  observable effect: return values, returned errors (`errors.Is`) and their messages.
-- Prefer table-driven tests with `t.Run` subtests; document usage with runnable `Example`
-  functions, which `go test` verifies through their `// Output:` comments.
-- The race detector runs whenever cgo and a C compiler are available (always in Linux CI); the
-  gate prints why when it has to run without it.
-- Each bug fix starts with a failing test that reproduces it.
-- Tests are deterministic: no network, no wall clock, no dependence on test order.
+- Tests exercise the public API and assert return values, returned errors and their messages.
+- Output determinism is tested by running the same input twice and comparing bytes.
+- Each bug fix starts with a failing test.
+- Tests use no network and no wall clock.
 
-## Tiers
+## Status
 
-- Local tier (every gate run, coverage measured here): unit and property tests, plus conformance on small
-  fixtures kept in the repository.
-- CI tier: conformance that needs an external tool or a download. Start the file with `//go:build conformance`; `scripts/check` adds `-tags=conformance` only in CI
-  (unless `FABRICA_CI=1`). The CI `conformance` job sets `FABRICA_CI=1` and runs the full suite. Tools are installed
-  by the optional `ci/conformance-setup.sh` (bash, CI only; verify every download against a pinned SHA-256), and
-  tagged tests skip cleanly when their tool is missing.
-
-## Layout
-
-`<file>_test.go` sits next to the file it tests. Fixtures and golden files go in `testdata/`.
+No test run has been recorded for this revision.

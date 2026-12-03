@@ -2,29 +2,29 @@
 
 ## Purpose
 
-`github.com/Trysac/sk063-dora-delivery-metrics-review` is a small, dependency-free Go library: Compute DORA metrics (lead time, deploy frequency, change failure rate, recovery time) from provided CSV files, interpret the bands and propose actions. Offline; the user exports the data
+`github.com/Trysac/sk063-dora-delivery-metrics-review` is a small Go module that uses only the standard library. It computes DORA metrics (lead time, deploy frequency, change failure rate, recovery time) from a CSV file, assigns performance bands, evaluates rules SK063-R01 to SK063-R07 and proposes actions. The user exports the CSV; the tool never queries git, CI or incident systems.
 
 ## Shape
 
 ```text
-caller code --> package doradeliverymetricsreview (repository root)
-                    |
-                    +-- pure functions, no I/O, no global mutable state
-                    +-- internal/ (optional private helpers)
+cmd/dorareview  (thin entry point: flags, file reading, exit codes)
+        |
+        v
+package doradeliverymetricsreview (repository root)
+        +-- CSV parsing, metric computation, banding, rule evaluation
+        +-- deterministic output in json or md
 ```
 
-- **Public API**: every exported identifier of the root package. Unexported identifiers and
-  `internal/` packages may change without a major version.
-- **Errors**: invalid input returns an error; exported sentinel errors (such as `ErrBlank`) let
-  callers branch with `errors.Is`. The library never panics on input, prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an interface (`io.Reader` or a small
-  custom one) instead of opening resources, and record the choice in an ADR.
+- **Root package**: holds the compute, trend and rules logic and the output formats. It is the public API.
+- **cmd/dorareview**: maps the root package results to the commands `compute`, `trend` and `rules` and to exit codes 0, 1 and 2.
+- **skill/**: an independent awk and sh implementation of the lead-time check, with no dependency on the CLI.
 
-## Quality contract
+## Behaviour
 
-`scripts/check` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+- Output is intended to be byte-identical across runs on the same input, with a stable finding order.
+- No network access, no environment reads, no execution of analysed data, no global mutable state.
+- Invalid input is reported as an error; the CLI converts usage and CSV errors to exit code 2.
 
-## Decisions
+## Status
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+The code was not compiled or run while this documentation was written. Build, vet and test results are unverified.
