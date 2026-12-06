@@ -1,6 +1,8 @@
 ---
 name: dora-delivery-metrics-review
 description: "Compute DORA metrics (lead time, deploy frequency, change failure rate, recovery time) from provided CSV files, interpret the bands and propose actions. Offline; the user exports the data. Use when measuring DORA metrics or explaining a change in delivery performance."
+metadata:
+  version: "1.0.0"
 ---
 
 # DORA delivery metrics review (lite)
@@ -8,6 +10,14 @@ description: "Compute DORA metrics (lead time, deploy frequency, change failure 
 ## When to use
 
 The user asks for DORA metrics, the lead time of changes, why the failure rate rises, or a delivery improvement plan, or provides `deploys.csv` or `changes.csv`.
+
+## When NOT to use
+
+- Pulling data from GitHub, GitLab or an incident tool: the skill is offline; export CSV files first.
+- Individual performance evaluation: DORA metrics describe a delivery system, not people.
+- Speeding up a slow pipeline: use gitlab-azure-pipelines-optimizer.
+- Defining service SLOs: use sre-runbooks-slo.
+- Rollout and rollback plans: use deploy-plan-rollback.
 
 ## Flow
 
