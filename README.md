@@ -10,6 +10,18 @@ go install github.com/Trysac/sk063-dora-delivery-metrics-review/cmd/dorareview@l
 
 Requires Go 1.23 or later. The agent skill lives in `skill/dora-delivery-metrics-review/` and runs without building the CLI: its POSIX awk script reads the same CSV and prints findings.
 
+## Use it in an agent
+
+The skill is the folder `skill/dora-delivery-metrics-review/`. Copy it to where your agent looks for skills; for Claude Code:
+
+```sh
+git clone --depth 1 https://github.com/Trysac/sk063-dora-delivery-metrics-review.git
+mkdir -p ~/.claude/skills
+cp -r sk063-dora-delivery-metrics-review/skill/dora-delivery-metrics-review ~/.claude/skills/
+```
+
+Start a new session and ask for the task ("Compute our DORA metrics from deploys.csv.") or call it by name: `/dora-delivery-metrics-review`.
+
 ## Usage
 
 Input CSV columns: `commit_at`, `deploy_at`, `failed`, `restored_at`.
